@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Çarşıbaşı Dijital Tarih Haritası</title>
+<link rel="stylesheet" href="lib/maplibre/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Source+Sans+3:wght@400;500;600&display=swap">
+<style>
+/* Düzen: solda bilgi paneli, sağda vektör harita (MapLibre).
+   Renkler Çarşıbaşı keşanının tescilli dört renginden: bayrak kırmızısı, siyah, optik beyaz, açık sarı. */
+:root{
+  --kirmizi:#C3141E; --siyah:#1B1A19; --beyaz:#FBFAF6; --sari:#EFC94C;
+  --murekkep:#2A2825; --soluk:#6E6A63; --cizgi:#E4E0D6; --panel:#FBFAF6; --kart:#FFFFFF; --deniz:#3E5B6B;
+  --f-baslik:"Source Serif 4", Georgia, "Times New Roman", serif;
+  --f-metin:"Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --yumusak:cubic-bezier(.2,.7,.2,1);
+  --panel-gen:360px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--panel);color:var(--murekkep);font-family:var(--f-metin);font-size:15px;line-height:1.5}
+
+.ikat{height:10px;flex:none;background-size:64px 10px;background-image:
+  repeating-linear-gradient(90deg,
+    var(--kirmizi) 0 14px, var(--siyah) 14px 17px, var(--kirmizi) 17px 26px,
+    var(--sari) 26px 29px, var(--beyaz) 29px 33px, var(--sari) 33px 36px,
+    var(--kirmizi) 36px 52px, var(--siyah) 52px 58px, var(--beyaz) 58px 61px, var(--siyah) 61px 64px);
+  animation:dokuma 2.4s var(--yumusak) both}
+@keyframes dokuma{from{background-position:-64px 0;clip-path:inset(0 100% 0 0)}to{background-position:0 0;clip-path:inset(0 0 0 0)}}
+
+.uygulama{display:grid;grid-template-columns:var(--panel-gen) 1fr;height:100%}
+.panel{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--cizgi);background:var(--panel);overflow:hidden;position:relative;z-index:2}
+.panel-ust{padding:18px 22px 14px;border-bottom:1px solid var(--cizgi)}
+.ust-etiket{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--kirmizi);font-weight:600;margin:0 0 4px}
+h1{font-family:var(--f-baslik);font-size:27px;line-height:1.15;margin:0;color:var(--siyah);text-wrap:balance}
+.alt-baslik{margin:6px 0 0;color:var(--soluk);font-size:14px}
+.panel-icerik{flex:1;overflow-y:auto;padding:6px 22px 18px;display:flex;flex-direction:column;gap:20px;scroll-behavior:smooth}
+h2.bolum{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--soluk);font-weight:600;margin:14px 0 8px}
+
+/* panel bölümleri sırayla belirir */
+.belir{animation:belir .7s var(--yumusak) both;animation-delay:calc(var(--s,0) * 90ms + 250ms)}
+@keyframes belir{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+.katmanlar{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.katmanlar label{display:grid;grid-template-columns:18px 14px 1fr auto;align-items:center;gap:10px;padding:7px 8px;border-radius:7px;cursor:pointer;
+  transition:background-color .25s var(--yumusak), transform .25s var(--yumusak)}
+.katmanlar label:hover{background:#F1EEE6;transform:translateX(2px)}
+.katmanlar input{accent-color:var(--kirmizi);margin:0;width:16px;height:16px}
+.renk{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--siyah);transition:transform .3s var(--yumusak), opacity .3s}
+.katmanlar input:not(:checked) ~ .renk{opacity:.35;transform:scale(.8)}
+.renk.sinir{border-radius:2px;border:2px solid var(--kirmizi);background:transparent}
+.sayi{font-variant-numeric:tabular-nums;color:var(--soluk);font-size:13px}
+.katmanlar .pasif{opacity:.5;cursor:not-allowed}
+.katmanlar .pasif:hover{background:none;transform:none}
+.not{font-size:13px;color:var(--soluk);margin:6px 0 0}
+.katmanlar .bos-not{padding:0 8px 6px 50px;margin:0}
+
+.kart{background:var(--kart);border:1px solid var(--cizgi);border-radius:10px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:6px;
+  box-shadow:0 1px 0 rgba(27,26,25,.03), 0 8px 24px -16px rgba(27,26,25,.25)}
+.kart.bos{color:var(--soluk);font-size:14px;box-shadow:none}
+.kart .tur{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--kirmizi);font-weight:600}
+.kart h3{font-family:var(--f-baslik);font-size:21px;margin:0;color:var(--siyah);line-height:1.2}
+.kart .adsiz{font-size:13px;color:var(--soluk);font-family:var(--f-metin);font-weight:400}
+.kart dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 0;font-size:14px}
+.kart dt{color:var(--soluk)}
+.kart dd{margin:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kart .kaynak{margin-top:8px;padding-top:8px;border-top:1px dashed var(--cizgi);font-size:13px;color:var(--soluk)}
+.kart a{color:var(--deniz)}
+
+.zaman{border:1px solid var(--cizgi);border-radius:10px;padding:12px 14px;background:var(--kart)}
+.zaman label{display:block;margin:0 0 6px}
+.zaman input[type=range]{width:100%;accent-color:var(--kirmizi)}
+.zaman .yillar{display:flex;justify-content:space-between;font-size:12px;color:var(--soluk);font-variant-numeric:tabular-nums}
+.zaman.kapali{opacity:.55}
+
+.dugmeler{display:flex;gap:6px}
+.dugmeler button{flex:1;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--cizgi);background:var(--kart);border-radius:7px;cursor:pointer;color:var(--murekkep);
+  transition:background-color .3s var(--yumusak), color .3s var(--yumusak), border-color .3s var(--yumusak), transform .15s}
+.dugmeler button:hover{border-color:#CFC9BC}
+.dugmeler button:active{transform:scale(.97)}
+.dugmeler button[aria-pressed=true]{border-color:var(--siyah);background:var(--siyah);color:var(--beyaz)}
+.secenek{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;cursor:pointer}
+.secenek input{accent-color:var(--kirmizi);width:16px;height:16px;margin:0}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--kirmizi);outline-offset:2px}
+
+.panel-alt{padding:12px 22px 16px;border-top:1px solid var(--cizgi);font-size:12px;color:var(--soluk)}
+
+#harita{height:100%;width:100%;background:#EEF1F2}
+.maplibregl-map{font-family:var(--f-metin)}
+.maplibregl-ctrl-attrib{font-size:11px}
+
+/* seçilen yerde nabız atan halka */
+.nabiz{width:18px;height:18px;border-radius:50%;pointer-events:none;position:relative}
+.nabiz::before,.nabiz::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--kirmizi)}
+.nabiz::after{animation:nabiz 1.8s var(--yumusak) infinite}
+.nabiz::before{animation:nabiz 1.8s var(--yumusak) .9s infinite}
+@keyframes nabiz{from{transform:scale(1);opacity:.9}to{transform:scale(3.2);opacity:0}}
+
+.ipucu .maplibregl-popup-content{padding:5px 9px;border-radius:6px;font-size:13px;font-weight:600;color:var(--siyah);box-shadow:0 6px 18px -8px rgba(0,0,0,.35)}
+.ipucu .maplibregl-popup-tip{display:none}
+
+@media (max-width:760px){
+  .uygulama{grid-template-columns:1fr;grid-template-rows:58vh auto;height:auto}
+  #harita{grid-row:1;height:58vh}
+  .panel{grid-row:2;border-right:0;border-top:1px solid var(--cizgi);overflow:visible}
+  .panel-icerik{overflow:visible}
+  h1{font-size:23px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="uygulama">
+  <aside class="panel" aria-label="Harita paneli">
+    <div class="ikat" aria-hidden="true"></div>
+    <div class="panel-ust belir" style="--s:0">
+      <p class="ust-etiket">Trabzon · Çarşıbaşı</p>
+      <h1>Çarşıbaşı Dijital Tarih Haritası</h1>
+      <p class="alt-baslik">Köyler, mahalleler ve tarihî yerler; keşan dokumacılığı katmanı hazırlanıyor.</p>
+    </div>
+    <div class="panel-icerik">
+      <section class="belir" style="--s:1">
+        <h2 class="bolum">Katmanlar</h2>
+        <ul class="katmanlar" id="katmanlar"></ul>
+        <p class="not" id="veri-notu" hidden></p>
+      </section>
+
+      <section class="belir" style="--s:2" aria-live="polite">
+        <h2 class="bolum">Seçilen yer</h2>
+        <div class="kart bos" id="kart">Bilgilerini görmek için haritada bir yere tıklayın.</div>
+      </section>
+
+      <section class="belir" style="--s:3">
+        <h2 class="bolum">Keşan dokumacılığı</h2>
+        <div class="zaman kapali" id="zaman">
+          <label for="yil" class="not">Keşan verisi henüz girilmedi. Veri eklendiğinde yıllar arasında geçiş yapılabilecek.</label>
+          <input type="range" id="yil" min="0" max="2" step="1" value="0" disabled>
+          <div class="yillar"><span>—</span><span>—</span><span>—</span></div>
+        </div>
+      </section>
+
+      <section class="belir" style="--s:4">
+        <h2 class="bolum">Görünüm</h2>
+        <div class="dugmeler" role="group" aria-label="Altlık harita">
+          <button type="button" id="altlik-sade" aria-pressed="true">Sade</button>
+          <button type="button" id="altlik-uydu" aria-pressed="false">Uydu</button>
+          <button type="button" id="gorunum-3b" aria-pressed="false">3B</button>
+        </div>
+        <label class="secenek"><input type="checkbox" id="kabartma" checked> Arazi kabartması</label>
+        <div class="dugmeler" style="margin-top:10px">
+          <button type="button" id="basa-don">İlçenin tamamını göster</button>
+        </div>
+      </section>
+    </div>
+    <div class="panel-alt">Harita verisi: © OpenStreetMap katkıcıları (ODbL). Her yerin kaynağı bilgi kartında gösterilir.</div>
+  </aside>
+  <div id="harita" role="region" aria-label="Çarşıbaşı haritası"></div>
+</div>
+
+<script src="lib/maplibre/maplibre-gl.js"></script>
+<script src="veri/sinir.js"></script>
+<script src="veri/yerler.js"></script>
+<script src="veri/kesan.js"></script>
+<script>
+(function () {
+  var RENK = { kirmizi: '#C3141E', siyah: '#1B1A19', sari: '#EFC94C', beyaz: '#FBFAF6', deniz: '#3E5B6B', gri: '#8A857C' };
+  var AZALT = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var KAT = [
+    { id: 'yerlesim', ad: 'Köyler ve mahalleler', dolgu: RENK.beyaz, r: 5.5, acik: true },
+    { id: 'tarihi', ad: 'Tarihî yerler', dolgu: RENK.kirmizi, r: 7, acik: true, bosGoster: true,
+      bosNot: 'OpenStreetMap\'te Çarşıbaşı için tarihî yer kaydı yok; bu katman araştırmayla doldurulacak.' },
+    { id: 'ibadet', ad: 'Cami ve ibadethaneler', dolgu: RENK.gri, r: 4.5, acik: false },
+    { id: 'kamu', ad: 'Okul ve kamu yapıları', dolgu: RENK.sari, r: 4.5, acik: false },
+    { id: 'turizm', ad: 'Gezilecek yerler', dolgu: '#F6E7B4', r: 5, acik: false },
+    { id: 'kiyi', ad: 'Liman ve kıyı yapıları', dolgu: RENK.deniz, r: 5, acik: false }
+  ];
+  var ONCELIK = { 'İlçe merkezi': 0, 'Köy': 1, 'Mahalle': 2, 'Mezra': 3, 'Mevki': 3 };
+
+  function kacis(s) {
+    return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
+  }
+
+  // ---- veri hazırlığı ----
+  var sinirVeri = window.CARSIBASI_SINIR;
+  var geo = sinirVeri.features[0].geometry;
+  var poligonlar = geo.type === 'Polygon' ? [geo.coordinates] : geo.coordinates;
+  var sinirCizgi = { type: 'FeatureCollection', features: poligonlar.map(function (p) {
+    return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: p[0] } };
+  }) };
+  var maske = { type: 'Feature', properties: {}, geometry: { type: 'Polygon',
+    coordinates: [[[-179, -85], [179, -85], [179, 85], [-179, 85], [-179, -85]]].concat(poligonlar.map(function (p) { return p[0]; })) } };
+  var sinirlar = new maplibregl.LngLatBounds();
+  poligonlar.forEach(function (p) { p[0].forEach(function (c) { sinirlar.extend(c); }); });
+
+  var yerler = window.CARSIBASI_YERLER || { type: 'FeatureCollection', features: [] };
+  // köyler kuzeyden güneye dalga hâlinde belirsin
+  var sirali = yerler.features.slice().sort(function (a, b) { return b.geometry.coordinates[1] - a.geometry.coordinates[1]; });
+  sirali.forEach(function (f, i) {
+    f.properties.sira = i / Math.max(1, sirali.length - 1);
+    f.properties.oncelik = ONCELIK[f.properties.tur] == null ? 5 : ONCELIK[f.properties.tur];
+    f.properties.merkez = f.properties.tur === 'İlçe merkezi';
+  });
+
+  // ---- harita ----
+  var harita = new maplibregl.Map({
+    container: 'harita',
+    style: 'https://tiles.openfreemap.org/styles/positron',
+    center: [37.2, 41.6], zoom: AZALT ? 10 : 6.4, maxPitch: 70, minZoom: 5,
+    attributionControl: false
+  });
+  harita.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  harita.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-right');
+  harita.addControl(new maplibregl.AttributionControl({ compact: true,
+    customAttribution: 'Altlık <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> katkıcıları · Yükseklik: Mapzen Terrain Tiles (AWS)' }), 'bottom-right');
+
+  // tek bir ilerleme değerini (0→1) karelere yayarak animasyon yapan yardımcı
+  function canlandir(sure, adim, bitince) {
+    if (AZALT) { adim(1); if (bitince) bitince(); return; }
+    var bas = null;
+    function kare(t) {
+      if (bas === null) bas = t;
+      var p = Math.min(1, (t - bas) / sure);
+      adim(1 - Math.pow(1 - p, 3));               // easeOutCubic
+      if (p < 1) requestAnimationFrame(kare); else if (bitince) bitince();
+    }
+    requestAnimationFrame(kare);
+  }
+  function yaricap(r, ilerleme) {
+    var buyut = ['case', ['boolean', ['feature-state', 'uzerinde'], false], r * 1.55, ['get', 'merkez'], r * 1.5, r];
+    if (ilerleme >= 1) return buyut;
+    // her nokta kendi sırasına göre biraz gecikmeyle büyür
+    var yerel = ['max', 0, ['min', 1, ['/', ['-', ilerleme * 1.6, ['*', ['get', 'sira'], 0.6]], 0.4]]];
+    return ['*', buyut, yerel];
+  }
+
+  harita.on('load', function () {
+    var stil = harita.getStyle();
+    stil.layers.forEach(function (l) {
+      if (l.type === 'symbol' && l['source-layer'] === 'place') harita.setLayoutProperty(l.id, 'visibility', 'none');
+    });
+    var ilkEtiket = (stil.layers.find(function (l) { return l.type === 'symbol'; }) || {}).id;
+
+    // arazi kabartması için yükseklik verisi
+    var DEM = ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'];
+    harita.addSource('dem', { type: 'raster-dem', tiles: DEM, tileSize: 256, encoding: 'terrarium', maxzoom: 14 });
+    harita.addLayer({ id: 'kabartma', type: 'hillshade', source: 'dem', paint: {
+      'hillshade-shadow-color': '#4D4840', 'hillshade-highlight-color': '#FFFFFF', 'hillshade-accent-color': '#6E6A63',
+      'hillshade-exaggeration': 0.32, 'hillshade-illumination-anchor': 'map' } }, ilkEtiket);
+
+    // uydu (çapraz geçişle açılır)
+    harita.addSource('uydu', { type: 'raster', tileSize: 256, maxzoom: 18,
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+      attribution: 'Uydu görüntüsü © Esri' });
+    harita.addLayer({ id: 'uydu', type: 'raster', source: 'uydu', paint: {
+      'raster-opacity': 0, 'raster-opacity-transition': { duration: 800, delay: 0 }, 'raster-fade-duration': 300 } }, ilkEtiket);
+
+    // ilçe dışını soluklaştıran maske + sınır
+    harita.addSource('maske', { type: 'geojson', data: maske });
+    harita.addLayer({ id: 'maske', type: 'fill', source: 'maske', paint: {
+      'fill-color': RENK.beyaz, 'fill-opacity': 0, 'fill-opacity-transition': { duration: 1400, delay: 0 } } });
+    harita.addSource('sinir', { type: 'geojson', data: sinirCizgi, lineMetrics: true });
+    harita.addLayer({ id: 'sinir-hale', type: 'line', source: 'sinir', layout: { 'line-join': 'round' }, paint: {
+      'line-color': RENK.kirmizi, 'line-width': 9, 'line-blur': 7, 'line-opacity': 0,
+      'line-opacity-transition': { duration: 1400, delay: 0 } } });
+    harita.addLayer({ id: 'sinir', type: 'line', source: 'sinir', layout: { 'line-join': 'round', 'line-cap': 'round' }, paint: {
+      'line-width': 2.4, 'line-gradient': ['step', ['line-progress'], RENK.kirmizi, 0, 'rgba(0,0,0,0)'] } });
+
+    // yerler
+    harita.addSource('yerler', { type: 'geojson', data: yerler, generateId: true });
+    KAT.forEach(function (k) {
+      harita.addLayer({ id: 'yer-' + k.id, type: 'circle', source: 'yerler',
+        filter: ['==', ['get', 'kategori'], k.id],
+        layout: { visibility: k.acik ? 'visible' : 'none' },
+        paint: {
+          'circle-radius': yaricap(k.r, 0),
+          'circle-color': ['case', ['get', 'merkez'], RENK.kirmizi, k.dolgu],
+          'circle-stroke-color': RENK.siyah, 'circle-stroke-width': 1.6,
+          'circle-opacity': 1, 'circle-stroke-opacity': 1,
+          'circle-opacity-transition': { duration: 450, delay: 0 }, 'circle-stroke-opacity-transition': { duration: 450, delay: 0 },
+          'circle-pitch-alignment': 'map'
+        } });
+    });
+    harita.addLayer({ id: 'yer-etiket', type: 'symbol', source: 'yerler',
+      filter: ['all', ['==', ['get', 'kategori'], 'yerlesim'], ['!', ['get', 'adsiz']]],
+      layout: {
+        'text-field': ['get', 'ad'],
+        'text-font': ['case', ['get', 'merkez'], ['literal', ['Noto Sans Bold']], ['literal', ['Noto Sans Regular']]],
+        'text-size': ['case', ['get', 'merkez'], 16, ['==', ['get', 'tur'], 'Köy'], 13, 12],
+        'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+        'text-radial-offset': 0.75, 'text-justify': 'auto',
+        'symbol-sort-key': ['get', 'oncelik'],
+        'text-padding': 3
+      },
+      paint: {
+        'text-color': RENK.siyah, 'text-halo-color': 'rgba(251,250,246,0.95)', 'text-halo-width': 1.8,
+        'text-opacity': 0, 'text-opacity-transition': { duration: 900, delay: 0 }
+      } });
+
+    // ---- açılış: Karadeniz'den Çarşıbaşı'na uçuş, sınırın çizilmesi, köylerin belirmesi ----
+    var BOSLUK = { top: 48, bottom: 72, left: 48, right: 72 };
+    var hedef = harita.cameraForBounds(sinirlar, { padding: BOSLUK });
+    var attrib = document.querySelector('.maplibregl-ctrl-attrib');
+    if (attrib) attrib.classList.remove('maplibregl-compact-show');
+    function sahne() {
+      harita.setPaintProperty('maske', 'fill-opacity', 0.6);
+      harita.setPaintProperty('sinir-hale', 'line-opacity', 0.22);
+      canlandir(1500, function (p) {
+        harita.setPaintProperty('sinir', 'line-gradient',
+          ['step', ['line-progress'], RENK.kirmizi, Math.max(0.0001, p), 'rgba(0,0,0,0)']);
+      }, function () {
+        canlandir(1500, function (p) {
+          KAT.forEach(function (k) { harita.setPaintProperty('yer-' + k.id, 'circle-radius', yaricap(k.r, p)); });
+        }, function () {
+          KAT.forEach(function (k) { harita.setPaintProperty('yer-' + k.id, 'circle-radius', yaricap(k.r, 1)); });
+          harita.setPaintProperty('yer-etiket', 'text-opacity', 1);
+        });
+      });
+    }
+    if (AZALT) { harita.jumpTo(hedef); sahne(); }
+    else {
+      harita.flyTo(Object.assign({}, hedef, { duration: 2800, curve: 1.6, essential: false }));
+      harita.once('moveend', sahne);
+    }
+    document.getElementById('basa-don').onclick = function () {
+      harita.flyTo(Object.assign({}, harita.cameraForBounds(sinirlar, { padding: BOSLUK }), { pitch: harita.getPitch(), bearing: harita.getBearing(), duration: 1600, curve: 1.4 }));
+    };
+
+    katmanListesi();
+    etkilesim();
+    gorunumDugmeleri();
+  });
+
+  // ---- katman listesi ----
+  function katmanSatiri(id, ad, renkHtml, sayi, acik, pasif) {
+    var li = document.createElement('li');
+    li.innerHTML = '<label class="' + (pasif ? 'pasif' : '') + '"><input type="checkbox" id="k-' + id + '"' +
+      (acik ? ' checked' : '') + (pasif ? ' disabled' : '') + '>' + renkHtml + '<span>' + ad + '</span>' +
+      '<span class="sayi">' + (sayi == null ? '' : sayi) + '</span></label>';
+    document.getElementById('katmanlar').appendChild(li);
+    return li.querySelector('input');
+  }
+  function yumusakGoster(katmanId, goster, opakliklar) {
+    var bekle = AZALT ? 0 : 460;
+    if (goster) {
+      opakliklar.forEach(function (o) { harita.setPaintProperty(katmanId, o, 0); });
+      harita.setLayoutProperty(katmanId, 'visibility', 'visible');
+      requestAnimationFrame(function () { opakliklar.forEach(function (o) { harita.setPaintProperty(katmanId, o, 1); }); });
+    } else {
+      opakliklar.forEach(function (o) { harita.setPaintProperty(katmanId, o, 0); });
+      setTimeout(function () { harita.setLayoutProperty(katmanId, 'visibility', 'none'); }, bekle);
+    }
+  }
+  function katmanListesi() {
+    katmanSatiri('sinir', 'İlçe sınırı', '<span class="renk sinir"></span>', null, true, false).onchange = function (e) {
+      harita.setPaintProperty('maske', 'fill-opacity', e.target.checked ? 0.6 : 0);
+      harita.setPaintProperty('sinir-hale', 'line-opacity', e.target.checked ? 0.22 : 0);
+      harita.setLayoutProperty('sinir', 'visibility', e.target.checked ? 'visible' : 'none');
+    };
+    if (!window.CARSIBASI_YERLER) {
+      var n = document.getElementById('veri-notu'); n.hidden = false; n.textContent = 'Köy ve yer verisi henüz yüklenmedi.';
+      return;
+    }
+    KAT.forEach(function (k) {
+      var sayi = yerler.features.filter(function (f) { return f.properties.kategori === k.id; }).length;
+      if (!sayi && !k.bosGoster) return;
+      var renk = '<span class="renk" style="background:' + k.dolgu + '"></span>';
+      katmanSatiri(k.id, k.ad, renk, sayi, k.acik && sayi > 0, sayi === 0).onchange = function (e) {
+        yumusakGoster('yer-' + k.id, e.target.checked, ['circle-opacity', 'circle-stroke-opacity']);
+        if (k.id === 'yerlesim') harita.setLayoutProperty('yer-etiket', 'visibility', e.target.checked ? 'visible' : 'none');
+      };
+      if (!sayi && k.bosNot) {
+        var not = document.createElement('li'); not.className = 'not bos-not'; not.textContent = k.bosNot;
+        document.getElementById('katmanlar').appendChild(not);
+      }
+    });
+  }
+
+  // ---- üzerine gelme, tıklama, kart ----
+  var nabizEl = document.createElement('div'); nabizEl.className = 'nabiz';
+  var nabiz = new maplibregl.Marker({ element: nabizEl });
+  var ipucu = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 12, className: 'ipucu' });
+  var uzerinde = null;
+
+  function kartGoster(p, lngLat) {
+    var kart = document.getElementById('kart');
+    var satirlar = '';
+    if (p.start_date) satirlar += '<dt>Tarih</dt><dd>' + kacis(p.start_date) + '</dd>';
+    if (p.description) satirlar += '<dt>Açıklama</dt><dd>' + kacis(p.description) + '</dd>';
+    if (p.inscription) satirlar += '<dt>Kitabe</dt><dd>' + kacis(p.inscription) + '</dd>';
+    satirlar += '<dt>Konum</dt><dd>' + lngLat[1].toFixed(5) + ', ' + lngLat[0].toFixed(5) + '</dd>';
+    var osm = p.osm ? ' · <a href="https://www.openstreetmap.org/' + kacis(p.osm) + '" target="_blank" rel="noopener">OpenStreetMap kaydı</a>' : '';
+    var yeni = '<span class="tur">' + kacis(p.tur) + '</span>' +
+      '<h3>' + kacis(p.ad) + (p.adsiz ? ' <span class="adsiz">(adı kayıtlı değil)</span>' : '') + '</h3>' +
+      '<dl>' + satirlar + '</dl><div class="kaynak">Kaynak: ' + kacis(p.kaynak || '—') + osm + '</div>';
+    if (AZALT) { kart.classList.remove('bos'); kart.innerHTML = yeni; return; }
+    kart.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-4px)' }], { duration: 140, easing: 'ease-in', fill: 'forwards' })
+      .onfinish = function () {
+        kart.classList.remove('bos'); kart.innerHTML = yeni;
+        kart.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 360, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards' });
+      };
+  }
+
+  function etkilesim() {
+    KAT.forEach(function (k) {
+      var id = 'yer-' + k.id;
+      harita.on('mousemove', id, function (e) {
+        var f = e.features[0];
+        if (uzerinde !== null && uzerinde !== f.id) harita.setFeatureState({ source: 'yerler', id: uzerinde }, { uzerinde: false });
+        uzerinde = f.id;
+        harita.setFeatureState({ source: 'yerler', id: f.id }, { uzerinde: true });
+        harita.getCanvas().style.cursor = 'pointer';
+        if (k.id !== 'yerlesim' || f.properties.adsiz) ipucu.setLngLat(f.geometry.coordinates).setText(f.properties.ad).addTo(harita);
+      });
+      harita.on('mouseleave', id, function () {
+        if (uzerinde !== null) harita.setFeatureState({ source: 'yerler', id: uzerinde }, { uzerinde: false });
+        uzerinde = null; harita.getCanvas().style.cursor = ''; ipucu.remove();
+      });
+      harita.on('click', id, function (e) {
+        var f = e.features[0], c = f.geometry.coordinates.slice();
+        nabiz.setLngLat(c).addTo(harita);
+        kartGoster(f.properties, c);
+        harita.flyTo({ center: c, zoom: Math.max(harita.getZoom(), 13.2), duration: 1400, curve: 1.3, essential: false });
+      });
+    });
+  }
+
+  // ---- altlık, kabartma, 3B ----
+  function gorunumDugmeleri() {
+    var sade = document.getElementById('altlik-sade'), uydu = document.getElementById('altlik-uydu'), ucb = document.getElementById('gorunum-3b');
+    function altlik(uyduMu) {
+      harita.setPaintProperty('uydu', 'raster-opacity', uyduMu ? 1 : 0);
+      sade.setAttribute('aria-pressed', String(!uyduMu)); uydu.setAttribute('aria-pressed', String(uyduMu));
+    }
+    sade.onclick = function () { altlik(false); };
+    uydu.onclick = function () { altlik(true); };
+    document.getElementById('kabartma').onchange = function (e) {
+      harita.setLayoutProperty('kabartma', 'visibility', e.target.checked ? 'visible' : 'none');
+    };
+    // Arazi yükseltme (setTerrain) ekran kartı olmayan bilgisayarlarda haritayı dondurabildiği için kullanılmıyor.
+    // 3B görünüm: harita eğilir ve döner; kabartma gölgesi dağları gösterir.
+    ucb.title = 'Eğik görünüm';
+    ucb.onclick = function () {
+      var ac = ucb.getAttribute('aria-pressed') !== 'true';
+      ucb.setAttribute('aria-pressed', String(ac));
+      harita.easeTo(ac
+        ? { pitch: 55, bearing: -18, duration: 1800, easing: function (t) { return 1 - Math.pow(1 - t, 3); }, essential: false }
+        : { pitch: 0, bearing: 0, duration: 1400, essential: false });
+    };
+  }
+
+  // ---- keşan katmanı: veri/kesan.js doldurulduğunda etkinleşir ----
+  if (window.KESAN_VERI) document.getElementById('zaman').classList.remove('kapali');
+})();
+</script>
+</body>
+</html>
