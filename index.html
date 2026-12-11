@@ -75,6 +75,24 @@ h2.bolum{font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(
 .zaman .yillar{display:flex;justify-content:space-between;font-size:12px;color:var(--soluk);font-variant-numeric:tabular-nums}
 .zaman.kapali{opacity:.55}
 
+.kesan-kart{background:var(--kart);border:1px solid var(--cizgi);border-left:4px solid var(--kirmizi);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
+.kesan-metin{margin:0;font-size:14px}
+.istatistik{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.istatistik li{background:#F6F3EC;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.istatistik .deger{font-family:var(--f-baslik);font-size:26px;font-weight:700;color:var(--kirmizi);line-height:1;font-variant-numeric:tabular-nums}
+.istatistik .etk{font-size:13px;color:var(--soluk);line-height:1.3}
+.lejant{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--murekkep)}
+.lejant li{display:flex;align-items:center;gap:9px}
+.lj{width:14px;height:14px;border-radius:50%;flex:none}
+.lj-merkez{background:var(--kirmizi);box-shadow:0 0 0 4px rgba(195,20,30,.22)}
+.lj-yayilim{background:var(--beyaz);border:3px solid var(--sari);box-sizing:border-box}
+.lj-yol{height:0;border-radius:0;border-top:3px dashed var(--kirmizi);width:18px}
+.kesan-kaynak{margin:0;font-size:12px;color:var(--soluk)}
+.rozet{font-family:var(--f-metin);font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;white-space:nowrap;pointer-events:none;
+  box-shadow:0 6px 16px -8px rgba(0,0,0,.45);opacity:0;transform:translateY(6px) scale(.9);transition:opacity .6s var(--yumusak), transform .6s var(--yumusak)}
+.rozet.gorunur{opacity:1;transform:none}
+.rozet.ahsap{background:var(--kirmizi);color:#fff}
+.rozet.modern{background:var(--siyah);color:var(--sari)}
 .dugmeler{display:flex;gap:6px}
 .dugmeler button{flex:1;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--cizgi);background:var(--kart);border-radius:7px;cursor:pointer;color:var(--murekkep);
   transition:background-color .3s var(--yumusak), color .3s var(--yumusak), border-color .3s var(--yumusak), transform .15s}
@@ -120,7 +138,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     <div class="panel-ust belir" style="--s:0">
       <p class="ust-etiket">Trabzon · Çarşıbaşı</p>
       <h1>Çarşıbaşı Dijital Tarih Haritası</h1>
-      <p class="alt-baslik">Köyler, mahalleler ve tarihî yerler; keşan dokumacılığı katmanı hazırlanıyor.</p>
+      <p class="alt-baslik">Köyler ve keşan dokumacılığının Kavaklı'dan çevre köylere yayılımı.</p>
     </div>
     <div class="panel-icerik">
       <section class="belir" style="--s:1">
@@ -136,10 +154,16 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
 
       <section class="belir" style="--s:3">
         <h2 class="bolum">Keşan dokumacılığı</h2>
-        <div class="zaman kapali" id="zaman">
-          <label for="yil" class="not">Keşan verisi henüz girilmedi. Veri eklendiğinde yıllar arasında geçiş yapılabilecek.</label>
-          <input type="range" id="yil" min="0" max="2" step="1" value="0" disabled>
-          <div class="yillar"><span>—</span><span>—</span><span>—</span></div>
+        <div class="kesan-kart" id="kesan-kart">
+          <p class="kesan-metin" id="kesan-metin"></p>
+          <ul class="istatistik" id="kesan-sayilar"></ul>
+          <ul class="lejant">
+            <li><span class="lj lj-merkez"></span>Dokumacılığın merkezi</li>
+            <li><span class="lj lj-yayilim"></span>Dokumacılığın yayıldığı köyler</li>
+            <li><span class="lj lj-yol"></span>Yayılım yönü</li>
+          </ul>
+          <div class="dugmeler"><button type="button" id="kavakliya-git">Kavaklı'ya git</button></div>
+          <p class="kesan-kaynak" id="kesan-kaynak"></p>
         </div>
       </section>
 
@@ -173,12 +197,10 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     { id: 'yerlesim', ad: 'Köyler ve mahalleler', dolgu: RENK.beyaz, r: 5.5, acik: true },
     { id: 'tarihi', ad: 'Tarihî yerler', dolgu: RENK.kirmizi, r: 7, acik: true, bosGoster: true,
       bosNot: 'OpenStreetMap\'te Çarşıbaşı için tarihî yer kaydı yok; bu katman araştırmayla doldurulacak.' },
-    { id: 'ibadet', ad: 'Cami ve ibadethaneler', dolgu: RENK.gri, r: 4.5, acik: false },
-    { id: 'kamu', ad: 'Okul ve kamu yapıları', dolgu: RENK.sari, r: 4.5, acik: false },
-    { id: 'turizm', ad: 'Gezilecek yerler', dolgu: '#F6E7B4', r: 5, acik: false },
-    { id: 'kiyi', ad: 'Liman ve kıyı yapıları', dolgu: RENK.deniz, r: 5, acik: false }
   ];
   var ONCELIK = { 'İlçe merkezi': 0, 'Köy': 1, 'Mahalle': 2, 'Mezra': 3, 'Mevki': 3 };
+  var KESAN = window.KESAN_VERI || null;
+  var KESAN_MERKEZ = KESAN ? KESAN.merkez : '';
 
   function kacis(s) {
     return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
@@ -203,6 +225,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     f.properties.sira = i / Math.max(1, sirali.length - 1);
     f.properties.oncelik = ONCELIK[f.properties.tur] == null ? 5 : ONCELIK[f.properties.tur];
     f.properties.merkez = f.properties.tur === 'İlçe merkezi';
+    if (f.properties.ad === KESAN_MERKEZ) f.properties.oncelik = -1;   // Kavaklı etiketi her zaman görünsün
   });
 
   // ---- harita ----
@@ -237,7 +260,19 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     return ['*', buyut, yerel];
   }
 
-  harita.on('load', function () {
+  // 'load' olayı tüm karoları (yavaş gelen yükseklik verisi dahil) bekleyebildiği için
+  // kurulum stil hazır olur olmaz, yalnızca bir kez çalışır.
+  var kuruldu = false;
+  function kurulumBaslat() {
+    if (kuruldu || !harita.isStyleLoaded()) return;
+    kuruldu = true;
+    kurulum();
+  }
+  harita.on('style.load', kurulumBaslat);
+  harita.on('load', kurulumBaslat);
+  harita.on('styledata', kurulumBaslat);
+
+  function kurulum() {
     var stil = harita.getStyle();
     stil.layers.forEach(function (l) {
       if (l.type === 'symbol' && l['source-layer'] === 'place') harita.setLayoutProperty(l.id, 'visibility', 'none');
@@ -288,17 +323,20 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
       filter: ['all', ['==', ['get', 'kategori'], 'yerlesim'], ['!', ['get', 'adsiz']]],
       layout: {
         'text-field': ['get', 'ad'],
-        'text-font': ['case', ['get', 'merkez'], ['literal', ['Noto Sans Bold']], ['literal', ['Noto Sans Regular']]],
-        'text-size': ['case', ['get', 'merkez'], 16, ['==', ['get', 'tur'], 'Köy'], 13, 12],
+        'text-font': ['case', ['any', ['get', 'merkez'], ['==', ['get', 'ad'], KESAN_MERKEZ]], ['literal', ['Noto Sans Bold']], ['literal', ['Noto Sans Regular']]],
+        'text-size': ['case', ['==', ['get', 'ad'], KESAN_MERKEZ], 17, ['get', 'merkez'], 16, ['==', ['get', 'tur'], 'Köy'], 13, 12],
         'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
         'text-radial-offset': 0.75, 'text-justify': 'auto',
         'symbol-sort-key': ['get', 'oncelik'],
         'text-padding': 3
       },
       paint: {
-        'text-color': RENK.siyah, 'text-halo-color': 'rgba(251,250,246,0.95)', 'text-halo-width': 1.8,
+        'text-color': ['case', ['==', ['get', 'ad'], KESAN_MERKEZ], RENK.kirmizi, RENK.siyah],
+        'text-halo-color': 'rgba(251,250,246,0.95)', 'text-halo-width': 1.8,
         'text-opacity': 0, 'text-opacity-transition': { duration: 900, delay: 0 }
       } });
+
+    kesanKatmanlari();
 
     // ---- açılış: Karadeniz'den Çarşıbaşı'na uçuş, sınırın çizilmesi, köylerin belirmesi ----
     var BOSLUK = { top: 48, bottom: 72, left: 48, right: 72 };
@@ -317,6 +355,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
         }, function () {
           KAT.forEach(function (k) { harita.setPaintProperty('yer-' + k.id, 'circle-radius', yaricap(k.r, 1)); });
           harita.setPaintProperty('yer-etiket', 'text-opacity', 1);
+          kesanGoster();
         });
       });
     }
@@ -332,7 +371,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     katmanListesi();
     etkilesim();
     gorunumDugmeleri();
-  });
+  }
 
   // ---- katman listesi ----
   function katmanSatiri(id, ad, renkHtml, sayi, acik, pasif) {
@@ -391,6 +430,11 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     if (p.start_date) satirlar += '<dt>Tarih</dt><dd>' + kacis(p.start_date) + '</dd>';
     if (p.description) satirlar += '<dt>Açıklama</dt><dd>' + kacis(p.description) + '</dd>';
     if (p.inscription) satirlar += '<dt>Kitabe</dt><dd>' + kacis(p.inscription) + '</dd>';
+    if (KESAN) KESAN.tezgah.forEach(function (t) {
+      if (t.yer === p.ad) satirlar += '<dt>Keşan</dt><dd>' + kacis(t.sayi + ' ' + t.tur.toLocaleLowerCase('tr')) + ' (' + kacis(KESAN.kaynak) + ')</dd>';
+    });
+    if (KESAN && p.ad === KESAN.merkez) satirlar += '<dt>Not</dt><dd>Keşan dokumacılığının merkezi</dd>';
+    if (KESAN && KESAN.yayilim.indexOf(p.ad) >= 0) satirlar += '<dt>Not</dt><dd>Keşan dokumacılığının yayıldığı köylerden</dd>';
     satirlar += '<dt>Konum</dt><dd>' + lngLat[1].toFixed(5) + ', ' + lngLat[0].toFixed(5) + '</dd>';
     var osm = p.osm ? ' · <a href="https://www.openstreetmap.org/' + kacis(p.osm) + '" target="_blank" rel="noopener">OpenStreetMap kaydı</a>' : '';
     var yeni = '<span class="tur">' + kacis(p.tur) + '</span>' +
@@ -453,8 +497,92 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(-
     };
   }
 
-  // ---- keşan katmanı: veri/kesan.js doldurulduğunda etkinleşir ----
-  if (window.KESAN_VERI) document.getElementById('zaman').classList.remove('kapali');
+  // ---- keşan katmanı ----
+  function yerBul(ad) {
+    var f = yerler.features.find(function (x) { return x.properties.ad === ad && x.properties.kategori === 'yerlesim'; });
+    return f ? f.geometry.coordinates : null;
+  }
+  function egri(a, b) {   // iki köy arasında hafif kavisli çizgi
+    var cx = (a[0] + b[0]) / 2 - (b[1] - a[1]) * 0.28, cy = (a[1] + b[1]) / 2 + (b[0] - a[0]) * 0.28, pts = [];
+    for (var i = 0; i <= 40; i++) {
+      var t = i / 40, u = 1 - t;
+      pts.push([u * u * a[0] + 2 * u * t * cx + t * t * b[0], u * u * a[1] + 2 * u * t * cy + t * t * b[1]]);
+    }
+    return pts;
+  }
+  var rozetler = [], kesanHazir = false;
+  function kesanKatmanlari() {
+    if (!KESAN) return;
+    var m = yerBul(KESAN.merkez);
+    if (!m) return;
+    var hedefler = KESAN.yayilim.map(yerBul).filter(Boolean);
+    harita.addSource('kesan-yol', { type: 'geojson', lineMetrics: true, data: { type: 'FeatureCollection',
+      features: hedefler.map(function (h) { return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: egri(m, h) } }; }) } });
+    harita.addSource('kesan-yayilim', { type: 'geojson', data: { type: 'FeatureCollection',
+      features: hedefler.map(function (h) { return { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: h } }; }) } });
+    harita.addSource('kesan-merkez', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: m } } });
+    var alt = 'yer-yerlesim';
+    harita.addLayer({ id: 'kesan-yol-zemin', type: 'line', source: 'kesan-yol', layout: { 'line-cap': 'round' }, paint: {
+      'line-width': 6, 'line-blur': 1.5, 'line-gradient': ['step', ['line-progress'], 'rgba(239,201,76,0.55)', 0, 'rgba(0,0,0,0)'] } }, alt);
+    harita.addLayer({ id: 'kesan-yol', type: 'line', source: 'kesan-yol', layout: { 'line-cap': 'butt' }, paint: {
+      'line-color': RENK.kirmizi, 'line-width': 2.2, 'line-dasharray': [0, 4, 3], 'line-opacity': 0,
+      'line-opacity-transition': { duration: 600, delay: 0 } } }, alt);
+    harita.addLayer({ id: 'kesan-hale', type: 'circle', source: 'kesan-merkez', paint: {
+      'circle-radius': 0, 'circle-color': RENK.kirmizi, 'circle-blur': 0.9, 'circle-opacity': 0.35, 'circle-pitch-alignment': 'map' } }, alt);
+    harita.addLayer({ id: 'kesan-halka', type: 'circle', source: 'kesan-yayilim', paint: {
+      'circle-radius': 11, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': RENK.sari, 'circle-stroke-width': 3.5,
+      'circle-stroke-opacity': 0, 'circle-stroke-opacity-transition': { duration: 700, delay: 0 }, 'circle-pitch-alignment': 'map' } }, alt);
+
+    KESAN.tezgah.forEach(function (t) {
+      var c = yerBul(t.yer);
+      if (!c) return;
+      var el = document.createElement('div');
+      el.className = 'rozet ' + (/ahşap/i.test(t.tur) ? 'ahsap' : 'modern');
+      el.textContent = t.sayi + ' ' + t.tur.toLocaleLowerCase('tr');
+      rozetler.push(new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 14] }).setLngLat(c).addTo(harita));
+    });
+
+    document.getElementById('kesan-metin').textContent = KESAN.aciklama;
+    document.getElementById('kesan-kaynak').textContent = 'Kaynak: ' + KESAN.kaynak;
+    document.getElementById('kesan-sayilar').innerHTML = KESAN.tezgah.map(function (t) {
+      return '<li><span class="deger">' + kacis(t.sayi) + '</span><span class="etk">' + kacis(t.tur) + ' · ' +
+        kacis(t.yer === 'Çarşıbaşı' ? 'İlçe merkezi' : t.yer) + '</span></li>';
+    }).join('');
+    document.getElementById('kavakliya-git').onclick = function () {
+      harita.flyTo({ center: m, zoom: 13.3, duration: 1600, curve: 1.4, essential: false });
+      nabiz.setLngLat(m).addTo(harita);
+    };
+    kesanHazir = true;
+  }
+  function kesanGoster() {
+    if (!kesanHazir) return;
+    canlandir(1400, function (p) {
+      harita.setPaintProperty('kesan-yol-zemin', 'line-gradient', ['step', ['line-progress'], 'rgba(239,201,76,0.55)', Math.max(0.0001, p), 'rgba(0,0,0,0)']);
+    }, function () {
+      harita.setPaintProperty('kesan-yol', 'line-opacity', 0.9);
+      harita.setPaintProperty('kesan-halka', 'circle-stroke-opacity', 1);
+      // rozetler yalnızca yakınlaşınca görünür; genel görünümde komşu köy adlarını kapatmasınlar
+      function rozetDurumu() {
+        var yakin = harita.getZoom() >= 12;
+        rozetler.forEach(function (r, i) {
+          setTimeout(function () { r.getElement().classList.toggle('gorunur', yakin); }, AZALT || !yakin ? 0 : i * 160);
+        });
+      }
+      harita.on('zoomend', rozetDurumu); rozetDurumu();
+      if (AZALT) { harita.setPaintProperty('kesan-hale', 'circle-radius', 26); return; }
+      // Kavaklı'nın nefes alan halesi ve yayılım çizgisinde akan kesikler
+      var adimlar = [[0, 4, 3], [0.5, 4, 2.5], [1, 4, 2], [1.5, 4, 1.5], [2, 4, 1], [2.5, 4, 0.5], [3, 4, 0], [0, 0.5, 3, 3.5], [0, 1, 3, 3], [0, 1.5, 3, 2.5], [0, 2, 3, 2], [0, 2.5, 3, 1.5], [0, 3, 3, 1], [0, 3.5, 3, 0.5]];
+      var sonAdim = -1;
+      (function dongu(t) {
+        var nefes = (Math.sin(t / 700) + 1) / 2;
+        harita.setPaintProperty('kesan-hale', 'circle-radius', 22 + nefes * 12);
+        harita.setPaintProperty('kesan-hale', 'circle-opacity', 0.22 + nefes * 0.18);
+        var a = Math.floor(t / 70) % adimlar.length;
+        if (a !== sonAdim) { harita.setPaintProperty('kesan-yol', 'line-dasharray', adimlar[a]); sonAdim = a; }
+        requestAnimationFrame(dongu);
+      })(0);
+    });
+  }
 })();
 </script>
 </body>
